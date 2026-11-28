@@ -17,6 +17,4 @@ public interface DetalleVentaRepository extends JpaRepository<DetalleVenta, Inte
     @Query("SELECT d FROM DetalleVenta d JOIN d.venta v WHERE v.id = :idVenta")
     List<DetalleVenta> findByIdVenta(@Param("idVenta") Integer idVenta);
 
-    @Query("SELECT d FROM DetalleVenta d JOIN d.producto p WHERE p.id = :idProducto")
-    List<DetalleVenta> findByIdProducto(@Param("idProducto") Integer idProducto);
 }
