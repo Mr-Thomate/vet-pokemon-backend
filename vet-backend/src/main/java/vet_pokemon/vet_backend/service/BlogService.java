@@ -1,5 +1,7 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
+import vet_pokemon.vet_backend.exception.ConflictoException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,7 +53,7 @@ public class BlogService {
 
     public BlogDTO obtenerBlogPorId(Integer id) {
         Blog blog = blogRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Blog no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Blog no encontrado con ID: " + id));
         return convertirADTO(blog);
     }
 
@@ -67,10 +69,16 @@ public class BlogService {
 
     public BlogDTO guardarBlog(Blog blog) {
         if (blogRepository.existsByTituloIgnoreCase(blog.getTitulo())) {
-            throw new RuntimeException("Ya existe un blog con ese titulo");
+            throw new ConflictoException("Ya existe un blog con ese titulo");
         }
         if (blog.getFechaPublicacion() == null) {
             blog.setFechaPublicacion(LocalDateTime.now());
+        }
+        // Cada imagen debe apuntar a su blog (ImagenBlog exige un blog)
+        if (blog.getImagenes() != null) {
+            for (ImagenBlog imagen : blog.getImagenes()) {
+                imagen.setBlog(blog);
+            }
         }
         Blog blogGuardado = blogRepository.save(blog);
         return convertirADTO(blogGuardado);
@@ -78,7 +86,7 @@ public class BlogService {
 
     public BlogDTO actualizarBlog(Integer id, Blog datosActualizados) {
         Blog blogExistente = blogRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Blog no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Blog no encontrado con ID: " + id));
 
         blogExistente.setTitulo(datosActualizados.getTitulo());
         blogExistente.setContenido(datosActualizados.getContenido());
@@ -93,7 +101,7 @@ public class BlogService {
 
     public void eliminarBlog(Integer id) {
         if (!blogRepository.existsById(id)) {
-            throw new RuntimeException("Blog no encontrado con ID: " + id);
+            throw new RecursoNoEncontradoException("Blog no encontrado con ID: " + id);
         }
         blogRepository.deleteById(id);
     }

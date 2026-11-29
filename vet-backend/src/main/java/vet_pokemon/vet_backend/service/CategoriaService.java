@@ -1,5 +1,7 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
+import vet_pokemon.vet_backend.exception.ConflictoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,13 +41,13 @@ public class CategoriaService {
 
     public CategoriaDTO obtenerCategoriaPorId(Integer id) {
         Categoria categoria = categoriaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Categoria no encontrada con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Categoria no encontrada con ID: " + id));
         return convertirADTO(categoria);
     }
 
     public CategoriaDTO guardarCategoria(Categoria categoria) {
         if (categoriaRepository.existsByNombreIgnoreCase(categoria.getNombre())) {
-            throw new RuntimeException("La categoria ya se encuentra registrada");
+            throw new ConflictoException("La categoria ya se encuentra registrada");
         }
         Categoria categoriaGuardada = categoriaRepository.save(categoria);
         return convertirADTO(categoriaGuardada);
@@ -53,7 +55,7 @@ public class CategoriaService {
 
     public CategoriaDTO actualizarCategoria(Integer id, Categoria datosActualizados) {
         Categoria categoriaExistente = categoriaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Categoria no encontrada con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Categoria no encontrada con ID: " + id));
 
         categoriaExistente.setNombre(datosActualizados.getNombre());
 
@@ -63,7 +65,7 @@ public class CategoriaService {
 
     public void eliminarCategoria(Integer id) {
         if (!categoriaRepository.existsById(id)) {
-            throw new RuntimeException("Categoria no encontrada con ID: " + id);
+            throw new RecursoNoEncontradoException("Categoria no encontrada con ID: " + id);
         }
         categoriaRepository.deleteById(id);
     }

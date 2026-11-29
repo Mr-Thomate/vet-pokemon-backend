@@ -1,5 +1,6 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +44,7 @@ public class DetalleVentaService {
 
     public DetalleVentaDTO obtenerDetalleVentaPorId(Integer id) {
         DetalleVenta detalle = detalleVentaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Detalle de venta no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Detalle de venta no encontrado con ID: " + id));
         return convertirADTO(detalle);
     }
 
@@ -67,7 +68,7 @@ public class DetalleVentaService {
 
     public DetalleVentaDTO actualizarDetalleVenta(Integer id, DetalleVenta datosActualizados) {
         DetalleVenta detalleExistente = detalleVentaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Detalle de venta no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Detalle de venta no encontrado con ID: " + id));
 
         if (datosActualizados.getDescripcion() != null) {
             detalleExistente.setDescripcion(datosActualizados.getDescripcion());
@@ -91,7 +92,7 @@ public class DetalleVentaService {
 
     public void eliminarDetalleVenta(Integer id) {
         if (!detalleVentaRepository.existsById(id)) {
-            throw new RuntimeException("Detalle de venta no encontrado con ID: " + id);
+            throw new RecursoNoEncontradoException("Detalle de venta no encontrado con ID: " + id);
         }
         detalleVentaRepository.deleteById(id);
     }

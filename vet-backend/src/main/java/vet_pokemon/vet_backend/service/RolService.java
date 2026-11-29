@@ -1,5 +1,7 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
+import vet_pokemon.vet_backend.exception.ConflictoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,13 +41,13 @@ public class RolService {
 
     public RolDTO obtenerRolPorId(Integer id) {
         Rol rol = rolRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Rol no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Rol no encontrado con ID: " + id));
         return convertirADTO(rol);
     }
 
     public RolDTO guardarRol(Rol rol) {
         if (rolRepository.existsByNombreRolIgnoreCase(rol.getNombreRol())) {
-            throw new RuntimeException("El rol ya se encuentra registrado");
+            throw new ConflictoException("El rol ya se encuentra registrado");
         }
         Rol rolGuardado = rolRepository.save(rol);
         return convertirADTO(rolGuardado);
@@ -53,7 +55,7 @@ public class RolService {
 
     public RolDTO actualizarRol(Integer id, Rol datosActualizados) {
         Rol rolExistente = rolRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Rol no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Rol no encontrado con ID: " + id));
 
         rolExistente.setNombreRol(datosActualizados.getNombreRol());
 
@@ -63,7 +65,7 @@ public class RolService {
 
     public void eliminarRol(Integer id) {
         if (!rolRepository.existsById(id)) {
-            throw new RuntimeException("Rol no encontrado con ID: " + id);
+            throw new RecursoNoEncontradoException("Rol no encontrado con ID: " + id);
         }
         rolRepository.deleteById(id);
     }

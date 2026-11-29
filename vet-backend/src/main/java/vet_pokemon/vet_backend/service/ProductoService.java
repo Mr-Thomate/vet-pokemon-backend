@@ -1,5 +1,7 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
+import vet_pokemon.vet_backend.exception.ConflictoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import jakarta.transaction.Transactional;
 import vet_pokemon.vet_backend.dto.ProductoDTO;
+import vet_pokemon.vet_backend.model.ImagenProducto;
 import vet_pokemon.vet_backend.model.Producto;
 import vet_pokemon.vet_backend.repository.ProductoRepository;
 
@@ -35,7 +38,14 @@ public class ProductoService {
             dto.setNombreTipo(producto.getTipo().getNombre());
         }
 
-        dto.setImagenes(new ArrayList<>());
+        // Solo se envían las URLs de las imágenes (la imagen en sí vive en ImgBB)
+        List<String> urls = new ArrayList<>();
+        if (producto.getImagenes() != null) {
+            for (ImagenProducto imagen : producto.getImagenes()) {
+                urls.add(imagen.getUrl());
+            }
+        }
+        dto.setImagenes(urls);
 
         return dto;
     }
@@ -52,13 +62,19 @@ public class ProductoService {
 
     public ProductoDTO obtenerProductoPorId(Integer id) {
         Producto producto = productoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Producto no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado con ID: " + id));
         return convertirADTO(producto);
     }
 
     public ProductoDTO guardarProducto(Producto producto) {
         if (productoRepository.existsByNombreIgnoreCase(producto.getNombre())) {
-            throw new RuntimeException("El producto ya se encuentra registrado");
+            throw new ConflictoException("El producto ya se encuentra registrado");
+        }
+        // Cada imagen debe apuntar a su producto; si no, se guarda sin relación
+        if (producto.getImagenes() != null) {
+            for (ImagenProducto imagen : producto.getImagenes()) {
+                imagen.setProducto(producto);
+            }
         }
         Producto productoGuardado = productoRepository.save(producto);
         return convertirADTO(productoGuardado);
@@ -66,7 +82,7 @@ public class ProductoService {
 
     public ProductoDTO actualizarProducto(Integer id, Producto datosActualizados) {
         Producto productoExistente = productoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Producto no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado con ID: " + id));
 
         productoExistente.setNombre(datosActualizados.getNombre());
         productoExistente.setDescripcion(datosActualizados.getDescripcion());
@@ -86,7 +102,7 @@ public class ProductoService {
 
     public void eliminarProducto(Integer id) {
         if (!productoRepository.existsById(id)) {
-            throw new RuntimeException("Producto no encontrado con ID: " + id);
+            throw new RecursoNoEncontradoException("Producto no encontrado con ID: " + id);
         }
         productoRepository.deleteById(id);
     }

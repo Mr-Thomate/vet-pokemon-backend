@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
@@ -29,6 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import vet_pokemon.vet_backend.assembler.EstadoModelAssembler;
 import vet_pokemon.vet_backend.dto.EstadoDTO;
+import vet_pokemon.vet_backend.exception.ErrorRespuesta;
 import vet_pokemon.vet_backend.model.Estado;
 import vet_pokemon.vet_backend.service.EstadoService;
 
@@ -59,16 +59,12 @@ public class EstadoController {
     @Operation(summary = "Obtener estado por ID", description = "Retorna los datos del estado indicado")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Estado encontrado", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = EstadoDTO.class))),
-        @ApiResponse(responseCode = "404", description = "Estado no encontrado con el ID proporcionado", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Estado no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @GetMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<EstadoDTO>> obtenerPorId(@PathVariable Integer id) {
-        try {
-            EstadoDTO dto = estadoService.obtenerEstadoPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        EstadoDTO dto = estadoService.obtenerEstadoPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 
     @Operation(summary = "Buscar estados por descripción", description = "Retorna los estados cuya descripción coincide con el valor indicado")
@@ -87,61 +83,43 @@ public class EstadoController {
     @Operation(summary = "Crear estado", description = "Registra un nuevo estado en la base de datos")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Estado creado con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = EstadoDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos o estado ya registrado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "Conflicto con datos ya existentes", content = @Content)
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Estado ya registrado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PostMapping(produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<EstadoDTO>> crear(@Valid @RequestBody Estado nuevo) {
-        try {
-            EstadoDTO guardado = estadoService.guardarEstado(nuevo);
-            // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
-            EstadoDTO dto = estadoService.obtenerEstadoPorId(guardado.getId_estado());
-            return ResponseEntity
-                    .created(linkTo(methodOn(EstadoController.class).obtenerPorId(dto.getId_estado())).toUri())
-                    .body(assembler.toModel(dto));
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().build();
-        }
+        EstadoDTO guardado = estadoService.guardarEstado(nuevo);
+        // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
+        EstadoDTO dto = estadoService.obtenerEstadoPorId(guardado.getId_estado());
+        return ResponseEntity
+                .created(linkTo(methodOn(EstadoController.class).obtenerPorId(dto.getId_estado())).toUri())
+                .body(assembler.toModel(dto));
     }
 
     @Operation(summary = "Actualizar estado", description = "Modifica los datos del estado indicado según su ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Estado actualizado con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = EstadoDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Estado no encontrado con el ID proporcionado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "Conflicto con datos ya existentes", content = @Content)
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "404", description = "Estado no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Nombre duplicado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PutMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<EstadoDTO>> actualizar(@PathVariable Integer id, @Valid @RequestBody Estado datos) {
-        try {
-            estadoService.actualizarEstado(id, datos);
-            // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
-            EstadoDTO dto = estadoService.obtenerEstadoPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        estadoService.actualizarEstado(id, datos);
+        // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
+        EstadoDTO dto = estadoService.obtenerEstadoPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 
     @Operation(summary = "Eliminar estado", description = "Elimina de la base de datos el estado indicado según su ID")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Estado eliminado con éxito", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Estado no encontrado con el ID proporcionado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "No se puede eliminar porque está siendo usado por otros registros", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Estado no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "No se puede eliminar porque está siendo usado por otros registros", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
-        try {
-            estadoService.eliminarEstado(id);
-            return ResponseEntity.noContent().build();
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        estadoService.eliminarEstado(id);
+        return ResponseEntity.noContent().build();
     }
 }

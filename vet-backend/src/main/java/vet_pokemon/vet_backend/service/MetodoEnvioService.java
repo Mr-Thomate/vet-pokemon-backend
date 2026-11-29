@@ -1,5 +1,7 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
+import vet_pokemon.vet_backend.exception.ConflictoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,7 +44,7 @@ public class MetodoEnvioService {
 
     public MetodoEnvioDTO obtenerMetodoEnvioPorId(Integer id) {
         MetodoEnvio metodoEnvio = metodoEnvioRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Metodo de envio no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Metodo de envio no encontrado con ID: " + id));
         return convertirADTO(metodoEnvio);
     }
 
@@ -58,7 +60,7 @@ public class MetodoEnvioService {
 
     public MetodoEnvioDTO guardarMetodoEnvio(MetodoEnvio metodoEnvio) {
         if (!metodoEnvioRepository.findByTipoEnvio(metodoEnvio.getTipoEnvio()).isEmpty()) {
-            throw new RuntimeException("El metodo de envio ya se encuentra registrado");
+            throw new ConflictoException("El metodo de envio ya se encuentra registrado");
         }
         MetodoEnvio metodoGuardado = metodoEnvioRepository.save(metodoEnvio);
         return convertirADTO(metodoGuardado);
@@ -66,7 +68,7 @@ public class MetodoEnvioService {
 
     public MetodoEnvioDTO actualizarMetodoEnvio(Integer id, MetodoEnvio datosActualizados) {
         MetodoEnvio metodoExistente = metodoEnvioRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Metodo de envio no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Metodo de envio no encontrado con ID: " + id));
 
         if (datosActualizados.getFechaSalida() != null) {
             metodoExistente.setFechaSalida(datosActualizados.getFechaSalida());
@@ -83,7 +85,7 @@ public class MetodoEnvioService {
 
     public void eliminarMetodoEnvio(Integer id) {
         if (!metodoEnvioRepository.existsById(id)) {
-            throw new RuntimeException("Metodo de envio no encontrado con ID: " + id);
+            throw new RecursoNoEncontradoException("Metodo de envio no encontrado con ID: " + id);
         }
         metodoEnvioRepository.deleteById(id);
     }

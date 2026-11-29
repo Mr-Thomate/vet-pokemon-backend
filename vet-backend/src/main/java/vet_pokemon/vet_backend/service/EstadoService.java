@@ -1,5 +1,7 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
+import vet_pokemon.vet_backend.exception.ConflictoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,7 +41,7 @@ public class EstadoService {
 
     public EstadoDTO obtenerEstadoPorId(Integer id) {
         Estado estado = estadoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Estado no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Estado no encontrado con ID: " + id));
         return convertirADTO(estado);
     }
 
@@ -55,7 +57,7 @@ public class EstadoService {
 
     public EstadoDTO guardarEstado(Estado estado) {
         if (!estadoRepository.findByDescripcion(estado.getDescripcion()).isEmpty()) {
-            throw new RuntimeException("El estado ya se encuentra registrado");
+            throw new ConflictoException("El estado ya se encuentra registrado");
         }
         Estado estadoGuardado = estadoRepository.save(estado);
         return convertirADTO(estadoGuardado);
@@ -63,7 +65,7 @@ public class EstadoService {
 
     public EstadoDTO actualizarEstado(Integer id, Estado datosActualizados) {
         Estado estadoExistente = estadoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Estado no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Estado no encontrado con ID: " + id));
 
         estadoExistente.setDescripcion(datosActualizados.getDescripcion());
 
@@ -73,7 +75,7 @@ public class EstadoService {
 
     public void eliminarEstado(Integer id) {
         if (!estadoRepository.existsById(id)) {
-            throw new RuntimeException("Estado no encontrado con ID: " + id);
+            throw new RecursoNoEncontradoException("Estado no encontrado con ID: " + id);
         }
         estadoRepository.deleteById(id);
     }

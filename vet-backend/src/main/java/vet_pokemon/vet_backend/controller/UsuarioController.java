@@ -10,6 +10,9 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,8 +24,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import vet_pokemon.vet_backend.assembler.UsuarioModelAssembler;
 import vet_pokemon.vet_backend.dto.UsuarioDTO;
+import vet_pokemon.vet_backend.exception.ErrorRespuesta;
+import vet_pokemon.vet_backend.model.Usuario;
 import vet_pokemon.vet_backend.service.UsuarioService;
 
 @Tag(name = "Usuarios", description = "Operaciones CRUD para los usuarios")
@@ -52,15 +58,42 @@ public class UsuarioController {
     @Operation(summary = "Obtener usuario por ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = UsuarioDTO.class))),
-        @ApiResponse(responseCode = "404", description = "No encontrado", content = @Content)
+        @ApiResponse(responseCode = "404", description = "No encontrado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @GetMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<UsuarioDTO>> obtenerPorId(@PathVariable Integer id) {
-        try {
-            UsuarioDTO dto = usuarioService.buscarPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        UsuarioDTO dto = usuarioService.buscarPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
+    }
+
+    @Operation(summary = "Crear usuario", description = "Registra un nuevo usuario. El rol y la comuna se envían como objetos con su id, por ejemplo: \"rol\": { \"id\": 3 }")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Usuario creado con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = UsuarioDTO.class))),
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Correo ya registrado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
+    })
+    @PostMapping(produces = MediaTypes.HAL_JSON_VALUE)
+    public ResponseEntity<EntityModel<UsuarioDTO>> crear(@Valid @RequestBody Usuario nuevo) {
+        Usuario guardado = usuarioService.guardar(nuevo);
+        // Se vuelve a buscar para que el DTO traiga el nombre del rol y de la comuna ya cargados
+        UsuarioDTO dto = usuarioService.buscarPorId(guardado.getId());
+        return ResponseEntity
+                .created(linkTo(methodOn(UsuarioController.class).obtenerPorId(dto.getId())).toUri())
+                .body(assembler.toModel(dto));
+    }
+
+    @Operation(summary = "Actualizar usuario", description = "Modifica los datos del usuario indicado según su ID")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Usuario actualizado con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = UsuarioDTO.class))),
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "404", description = "Usuario no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Correo ya registrado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
+    })
+    @PutMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
+    public ResponseEntity<EntityModel<UsuarioDTO>> actualizar(@PathVariable Integer id, @Valid @RequestBody Usuario datos) {
+        usuarioService.actualizar(id, datos);
+        // Se vuelve a buscar para que el DTO traiga el nombre del rol y de la comuna ya cargados
+        UsuarioDTO dto = usuarioService.buscarPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 }

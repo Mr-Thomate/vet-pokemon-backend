@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
@@ -29,6 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import vet_pokemon.vet_backend.assembler.TipoModelAssembler;
 import vet_pokemon.vet_backend.dto.TipoDTO;
+import vet_pokemon.vet_backend.exception.ErrorRespuesta;
 import vet_pokemon.vet_backend.model.Tipo;
 import vet_pokemon.vet_backend.service.TipoService;
 
@@ -59,76 +59,54 @@ public class TipoController {
     @Operation(summary = "Obtener tipo por ID", description = "Retorna los datos del tipo indicado")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Tipo encontrado", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = TipoDTO.class))),
-        @ApiResponse(responseCode = "404", description = "Tipo no encontrado con el ID proporcionado", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Tipo no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @GetMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<TipoDTO>> obtenerPorId(@PathVariable Integer id) {
-        try {
-            TipoDTO dto = tipoService.obtenerTipoPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        TipoDTO dto = tipoService.obtenerTipoPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 
     @Operation(summary = "Crear tipo", description = "Registra un nuevo tipo en la base de datos")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Tipo creado con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = TipoDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos o tipo ya registrado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "Conflicto con datos ya existentes", content = @Content)
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Tipo ya registrado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PostMapping(produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<TipoDTO>> crear(@Valid @RequestBody Tipo nuevo) {
-        try {
-            TipoDTO guardado = tipoService.guardarTipo(nuevo);
-            // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
-            TipoDTO dto = tipoService.obtenerTipoPorId(guardado.getId());
-            return ResponseEntity
-                    .created(linkTo(methodOn(TipoController.class).obtenerPorId(dto.getId())).toUri())
-                    .body(assembler.toModel(dto));
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().build();
-        }
+        TipoDTO guardado = tipoService.guardarTipo(nuevo);
+        // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
+        TipoDTO dto = tipoService.obtenerTipoPorId(guardado.getId());
+        return ResponseEntity
+                .created(linkTo(methodOn(TipoController.class).obtenerPorId(dto.getId())).toUri())
+                .body(assembler.toModel(dto));
     }
 
     @Operation(summary = "Actualizar tipo", description = "Modifica los datos del tipo indicado según su ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Tipo actualizado con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = TipoDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Tipo no encontrado con el ID proporcionado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "Conflicto con datos ya existentes", content = @Content)
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "404", description = "Tipo no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Nombre duplicado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PutMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<TipoDTO>> actualizar(@PathVariable Integer id, @Valid @RequestBody Tipo datos) {
-        try {
-            tipoService.actualizarTipo(id, datos);
-            // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
-            TipoDTO dto = tipoService.obtenerTipoPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        tipoService.actualizarTipo(id, datos);
+        // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
+        TipoDTO dto = tipoService.obtenerTipoPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 
     @Operation(summary = "Eliminar tipo", description = "Elimina de la base de datos el tipo indicado según su ID")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Tipo eliminado con éxito", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Tipo no encontrado con el ID proporcionado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "No se puede eliminar porque está siendo usado por otros registros", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Tipo no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "No se puede eliminar porque está siendo usado por otros registros", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
-        try {
-            tipoService.eliminarTipo(id);
-            return ResponseEntity.noContent().build();
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        tipoService.eliminarTipo(id);
+        return ResponseEntity.noContent().build();
     }
 }

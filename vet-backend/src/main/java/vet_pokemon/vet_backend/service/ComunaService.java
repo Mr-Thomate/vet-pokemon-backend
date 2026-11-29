@@ -1,5 +1,6 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,7 +44,7 @@ public class ComunaService {
 
     public ComunaDTO obtenerComunaPorId(Integer id) {
         Comuna comuna = comunaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Comuna no encontrada con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Comuna no encontrada con ID: " + id));
         return convertirADTO(comuna);
     }
 
@@ -64,7 +65,7 @@ public class ComunaService {
 
     public ComunaDTO actualizarComuna(Integer id, Comuna datosActualizados) {
         Comuna comunaExistente = comunaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Comuna no encontrada con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Comuna no encontrada con ID: " + id));
 
         comunaExistente.setNombreComuna(datosActualizados.getNombreComuna());
 
@@ -78,7 +79,7 @@ public class ComunaService {
 
     public void eliminarComuna(Integer id) {
         if (!comunaRepository.existsById(id)) {
-            throw new RuntimeException("Comuna no encontrada con ID: " + id);
+            throw new RecursoNoEncontradoException("Comuna no encontrada con ID: " + id);
         }
         comunaRepository.deleteById(id);
     }

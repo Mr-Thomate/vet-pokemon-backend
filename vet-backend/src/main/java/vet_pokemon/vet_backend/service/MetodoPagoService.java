@@ -1,5 +1,7 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
+import vet_pokemon.vet_backend.exception.ConflictoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,7 +43,7 @@ public class MetodoPagoService {
 
     public MetodoPagoDTO obtenerMetodoPagoPorId(Integer id) {
         MetodoPago metodoPago = metodoPagoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Metodo de pago no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Metodo de pago no encontrado con ID: " + id));
         return convertirADTO(metodoPago);
     }
 
@@ -57,7 +59,7 @@ public class MetodoPagoService {
 
     public MetodoPagoDTO guardarMetodoPago(MetodoPago metodoPago) {
         if (!metodoPagoRepository.findByNombre(metodoPago.getNombremetodopago()).isEmpty()) {
-            throw new RuntimeException("El metodo de pago ya se encuentra registrado");
+            throw new ConflictoException("El metodo de pago ya se encuentra registrado");
         }
         MetodoPago metodoGuardado = metodoPagoRepository.save(metodoPago);
         return convertirADTO(metodoGuardado);
@@ -65,7 +67,7 @@ public class MetodoPagoService {
 
     public MetodoPagoDTO actualizarMetodoPago(Integer id, MetodoPago datosActualizados) {
         MetodoPago metodoExistente = metodoPagoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Metodo de pago no encontrado con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Metodo de pago no encontrado con ID: " + id));
 
         metodoExistente.setDescripcion(datosActualizados.getDescripcion());
         metodoExistente.setNombremetodopago(datosActualizados.getNombremetodopago());
@@ -77,7 +79,7 @@ public class MetodoPagoService {
 
     public void eliminarMetodoPago(Integer id) {
         if (!metodoPagoRepository.existsById(id)) {
-            throw new RuntimeException("Metodo de pago no encontrado con ID: " + id);
+            throw new RecursoNoEncontradoException("Metodo de pago no encontrado con ID: " + id);
         }
         metodoPagoRepository.deleteById(id);
     }

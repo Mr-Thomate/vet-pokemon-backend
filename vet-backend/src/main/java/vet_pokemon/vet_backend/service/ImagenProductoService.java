@@ -1,5 +1,6 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,7 +40,7 @@ public class ImagenProductoService {
 
     public ImagenProductoDTO obtenerImagenProductoPorId(Integer id) {
         ImagenProducto imagen = imagenProductoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Imagen de producto no encontrada con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Imagen de producto no encontrada con ID: " + id));
         return convertirADTO(imagen);
     }
 
@@ -60,7 +61,7 @@ public class ImagenProductoService {
 
     public ImagenProductoDTO actualizarImagenProducto(Integer id, ImagenProducto datosActualizados) {
         ImagenProducto imagenExistente = imagenProductoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Imagen de producto no encontrada con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Imagen de producto no encontrada con ID: " + id));
 
         imagenExistente.setUrl(datosActualizados.getUrl());
 
@@ -74,7 +75,7 @@ public class ImagenProductoService {
 
     public void eliminarImagenProducto(Integer id) {
         if (!imagenProductoRepository.existsById(id)) {
-            throw new RuntimeException("Imagen de producto no encontrada con ID: " + id);
+            throw new RecursoNoEncontradoException("Imagen de producto no encontrada con ID: " + id);
         }
         imagenProductoRepository.deleteById(id);
     }

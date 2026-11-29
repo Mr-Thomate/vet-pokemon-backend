@@ -1,5 +1,7 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
+import vet_pokemon.vet_backend.exception.ConflictoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,13 +41,13 @@ public class RegionService {
 
     public RegionDTO obtenerRegionPorId(Integer id) {
         Region region = regionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Region no encontrada con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Region no encontrada con ID: " + id));
         return convertirADTO(region);
     }
 
     public RegionDTO guardarRegion(Region region) {
         if (regionRepository.existsByNombreRegionIgnoreCase(region.getNombreRegion())) {
-            throw new RuntimeException("La region ya se encuentra registrada");
+            throw new ConflictoException("La region ya se encuentra registrada");
         }
         Region regionGuardada = regionRepository.save(region);
         return convertirADTO(regionGuardada);
@@ -53,7 +55,7 @@ public class RegionService {
 
     public RegionDTO actualizarRegion(Integer id, Region datosActualizados) {
         Region regionExistente = regionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Region no encontrada con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Region no encontrada con ID: " + id));
 
         regionExistente.setNombreRegion(datosActualizados.getNombreRegion());
 
@@ -63,7 +65,7 @@ public class RegionService {
 
     public void eliminarRegion(Integer id) {
         if (!regionRepository.existsById(id)) {
-            throw new RuntimeException("Region no encontrada con ID: " + id);
+            throw new RecursoNoEncontradoException("Region no encontrada con ID: " + id);
         }
         regionRepository.deleteById(id);
     }
