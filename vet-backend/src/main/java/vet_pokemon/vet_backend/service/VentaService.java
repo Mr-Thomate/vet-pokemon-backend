@@ -1,5 +1,6 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,7 +9,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import jakarta.transaction.Transactional;
+import vet_pokemon.vet_backend.dto.DetalleVentaDTO;
 import vet_pokemon.vet_backend.dto.VentaDTO;
+import vet_pokemon.vet_backend.model.DetalleVenta;
 import vet_pokemon.vet_backend.model.Usuario;
 import vet_pokemon.vet_backend.model.Venta;
 import vet_pokemon.vet_backend.repository.VentaRepository;
@@ -52,7 +55,20 @@ public class VentaService {
             dto.setNombreMetodoEnvio(venta.getMetodoEnvio().getTipoEnvio());
         }
 
-        dto.setDetalles(new ArrayList<>());
+        // Antes se enviaba siempre una lista vacía; ahora se convierten los detalles de la venta
+        List<DetalleVentaDTO> detalles = new ArrayList<>();
+        if (venta.getDetalles() != null) {
+            for (DetalleVenta detalle : venta.getDetalles()) {
+                DetalleVentaDTO detalleDTO = new DetalleVentaDTO();
+                detalleDTO.setId_DetalleVenta(detalle.getId_DetalleVenta());
+                detalleDTO.setDescripcion(detalle.getDescripcion());
+                detalleDTO.setFechaVenta(detalle.getFechaVenta());
+                detalleDTO.setTotalVenta(detalle.getTotalVenta());
+                detalleDTO.setSucursal(detalle.getSucursal());
+                detalles.add(detalleDTO);
+            }
+        }
+        dto.setDetalles(detalles);
 
         return dto;
     }
@@ -69,7 +85,7 @@ public class VentaService {
 
     public VentaDTO obtenerVentaPorId(Integer id) {
         Venta venta = ventaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Venta no encontrada con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Venta no encontrada con ID: " + id));
         return convertirADTO(venta);
     }
 
@@ -97,13 +113,19 @@ public class VentaService {
         if (venta.getFecha() == null) {
             venta.setFecha(LocalDateTime.now());
         }
+        // Cada detalle debe apuntar a su venta; si no, se guarda sin relación
+        if (venta.getDetalles() != null) {
+            for (DetalleVenta detalle : venta.getDetalles()) {
+                detalle.setVenta(venta);
+            }
+        }
         Venta ventaGuardada = ventaRepository.save(venta);
         return convertirADTO(ventaGuardada);
     }
 
     public VentaDTO actualizarVenta(Integer id, Venta datosActualizados) {
         Venta ventaExistente = ventaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Venta no encontrada con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Venta no encontrada con ID: " + id));
 
         if (datosActualizados.getFecha() != null) {
             ventaExistente.setFecha(datosActualizados.getFecha());
@@ -130,7 +152,7 @@ public class VentaService {
 
     public void eliminarVenta(Integer id) {
         if (!ventaRepository.existsById(id)) {
-            throw new RuntimeException("Venta no encontrada con ID: " + id);
+            throw new RecursoNoEncontradoException("Venta no encontrada con ID: " + id);
         }
         ventaRepository.deleteById(id);
     }

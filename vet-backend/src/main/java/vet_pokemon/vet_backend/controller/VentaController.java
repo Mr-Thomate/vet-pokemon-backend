@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
@@ -29,6 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import vet_pokemon.vet_backend.assembler.VentaModelAssembler;
 import vet_pokemon.vet_backend.dto.VentaDTO;
+import vet_pokemon.vet_backend.exception.ErrorRespuesta;
 import vet_pokemon.vet_backend.model.Venta;
 import vet_pokemon.vet_backend.service.VentaService;
 
@@ -59,16 +59,12 @@ public class VentaController {
     @Operation(summary = "Obtener venta por ID", description = "Retorna los datos de la venta indicada")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Venta encontrada", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = VentaDTO.class))),
-        @ApiResponse(responseCode = "404", description = "Venta no encontrada con el ID proporcionado", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Venta no encontrada con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @GetMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<VentaDTO>> obtenerPorId(@PathVariable Integer id) {
-        try {
-            VentaDTO dto = ventaService.obtenerVentaPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        VentaDTO dto = ventaService.obtenerVentaPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 
     @Operation(summary = "Listar ventas de un usuario", description = "Retorna las ventas realizadas por el usuario indicado")
@@ -100,61 +96,43 @@ public class VentaController {
     @Operation(summary = "Crear venta", description = "Registra una nueva venta en la base de datos")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Venta creada con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = VentaDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos o venta ya registrada", content = @Content),
-        @ApiResponse(responseCode = "409", description = "Conflicto con datos ya existentes", content = @Content)
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Venta ya registrada o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PostMapping(produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<VentaDTO>> crear(@Valid @RequestBody Venta nueva) {
-        try {
-            VentaDTO guardado = ventaService.guardarVenta(nueva);
-            // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
-            VentaDTO dto = ventaService.obtenerVentaPorId(guardado.getId());
-            return ResponseEntity
-                    .created(linkTo(methodOn(VentaController.class).obtenerPorId(dto.getId())).toUri())
-                    .body(assembler.toModel(dto));
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().build();
-        }
+        VentaDTO guardado = ventaService.guardarVenta(nueva);
+        // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
+        VentaDTO dto = ventaService.obtenerVentaPorId(guardado.getId());
+        return ResponseEntity
+                .created(linkTo(methodOn(VentaController.class).obtenerPorId(dto.getId())).toUri())
+                .body(assembler.toModel(dto));
     }
 
     @Operation(summary = "Actualizar venta", description = "Modifica los datos de la venta indicada según su ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Venta actualizada con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = VentaDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Venta no encontrada con el ID proporcionado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "Conflicto con datos ya existentes", content = @Content)
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "404", description = "Venta no encontrada con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Nombre duplicado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PutMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<VentaDTO>> actualizar(@PathVariable Integer id, @Valid @RequestBody Venta datos) {
-        try {
-            ventaService.actualizarVenta(id, datos);
-            // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
-            VentaDTO dto = ventaService.obtenerVentaPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        ventaService.actualizarVenta(id, datos);
+        // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
+        VentaDTO dto = ventaService.obtenerVentaPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 
     @Operation(summary = "Eliminar venta", description = "Elimina de la base de datos la venta indicada según su ID")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Venta eliminada con éxito", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Venta no encontrada con el ID proporcionado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "No se puede eliminar porque está siendo usada por otros registros", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Venta no encontrada con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "No se puede eliminar porque está siendo usada por otros registros", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
-        try {
-            ventaService.eliminarVenta(id);
-            return ResponseEntity.noContent().build();
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        ventaService.eliminarVenta(id);
+        return ResponseEntity.noContent().build();
     }
 }

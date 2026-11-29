@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
@@ -29,6 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import vet_pokemon.vet_backend.assembler.ComunaModelAssembler;
 import vet_pokemon.vet_backend.dto.ComunaDTO;
+import vet_pokemon.vet_backend.exception.ErrorRespuesta;
 import vet_pokemon.vet_backend.model.Comuna;
 import vet_pokemon.vet_backend.service.ComunaService;
 
@@ -59,16 +59,12 @@ public class ComunaController {
     @Operation(summary = "Obtener comuna por ID", description = "Retorna los datos de la comuna indicada")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Comuna encontrada", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = ComunaDTO.class))),
-        @ApiResponse(responseCode = "404", description = "Comuna no encontrada con el ID proporcionado", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Comuna no encontrada con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @GetMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<ComunaDTO>> obtenerPorId(@PathVariable Integer id) {
-        try {
-            ComunaDTO dto = comunaService.obtenerComunaPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        ComunaDTO dto = comunaService.obtenerComunaPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 
     @Operation(summary = "Listar comunas de una región", description = "Retorna las comunas que pertenecen a la región indicada")
@@ -87,61 +83,43 @@ public class ComunaController {
     @Operation(summary = "Crear comuna", description = "Registra una nueva comuna en la base de datos")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Comuna creada con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = ComunaDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos o comuna ya registrada", content = @Content),
-        @ApiResponse(responseCode = "409", description = "Conflicto con datos ya existentes", content = @Content)
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Comuna ya registrada o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PostMapping(produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<ComunaDTO>> crear(@Valid @RequestBody Comuna nueva) {
-        try {
-            ComunaDTO guardado = comunaService.guardarComuna(nueva);
-            // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
-            ComunaDTO dto = comunaService.obtenerComunaPorId(guardado.getId());
-            return ResponseEntity
-                    .created(linkTo(methodOn(ComunaController.class).obtenerPorId(dto.getId())).toUri())
-                    .body(assembler.toModel(dto));
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().build();
-        }
+        ComunaDTO guardado = comunaService.guardarComuna(nueva);
+        // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
+        ComunaDTO dto = comunaService.obtenerComunaPorId(guardado.getId());
+        return ResponseEntity
+                .created(linkTo(methodOn(ComunaController.class).obtenerPorId(dto.getId())).toUri())
+                .body(assembler.toModel(dto));
     }
 
     @Operation(summary = "Actualizar comuna", description = "Modifica los datos de la comuna indicada según su ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Comuna actualizada con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = ComunaDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Comuna no encontrada con el ID proporcionado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "Conflicto con datos ya existentes", content = @Content)
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "404", description = "Comuna no encontrada con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Nombre duplicado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PutMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<ComunaDTO>> actualizar(@PathVariable Integer id, @Valid @RequestBody Comuna datos) {
-        try {
-            comunaService.actualizarComuna(id, datos);
-            // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
-            ComunaDTO dto = comunaService.obtenerComunaPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        comunaService.actualizarComuna(id, datos);
+        // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
+        ComunaDTO dto = comunaService.obtenerComunaPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 
     @Operation(summary = "Eliminar comuna", description = "Elimina de la base de datos la comuna indicada según su ID")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Comuna eliminada con éxito", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Comuna no encontrada con el ID proporcionado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "No se puede eliminar porque está siendo usada por otros registros", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Comuna no encontrada con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "No se puede eliminar porque está siendo usada por otros registros", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
-        try {
-            comunaService.eliminarComuna(id);
-            return ResponseEntity.noContent().build();
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        comunaService.eliminarComuna(id);
+        return ResponseEntity.noContent().build();
     }
 }

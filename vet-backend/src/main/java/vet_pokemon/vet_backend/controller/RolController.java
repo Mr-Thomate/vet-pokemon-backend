@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
@@ -29,6 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import vet_pokemon.vet_backend.assembler.RolModelAssembler;
 import vet_pokemon.vet_backend.dto.RolDTO;
+import vet_pokemon.vet_backend.exception.ErrorRespuesta;
 import vet_pokemon.vet_backend.model.Rol;
 import vet_pokemon.vet_backend.service.RolService;
 
@@ -59,76 +59,54 @@ public class RolController {
     @Operation(summary = "Obtener rol por ID", description = "Retorna los datos del rol indicado")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Rol encontrado", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = RolDTO.class))),
-        @ApiResponse(responseCode = "404", description = "Rol no encontrado con el ID proporcionado", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Rol no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @GetMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<RolDTO>> obtenerPorId(@PathVariable Integer id) {
-        try {
-            RolDTO dto = rolService.obtenerRolPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        RolDTO dto = rolService.obtenerRolPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 
     @Operation(summary = "Crear rol", description = "Registra un nuevo rol en la base de datos")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Rol creado con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = RolDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos o rol ya registrado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "Conflicto con datos ya existentes", content = @Content)
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Rol ya registrado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PostMapping(produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<RolDTO>> crear(@Valid @RequestBody Rol nuevo) {
-        try {
-            RolDTO guardado = rolService.guardarRol(nuevo);
-            // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
-            RolDTO dto = rolService.obtenerRolPorId(guardado.getId());
-            return ResponseEntity
-                    .created(linkTo(methodOn(RolController.class).obtenerPorId(dto.getId())).toUri())
-                    .body(assembler.toModel(dto));
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().build();
-        }
+        RolDTO guardado = rolService.guardarRol(nuevo);
+        // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
+        RolDTO dto = rolService.obtenerRolPorId(guardado.getId());
+        return ResponseEntity
+                .created(linkTo(methodOn(RolController.class).obtenerPorId(dto.getId())).toUri())
+                .body(assembler.toModel(dto));
     }
 
     @Operation(summary = "Actualizar rol", description = "Modifica los datos del rol indicado según su ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Rol actualizado con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = RolDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Rol no encontrado con el ID proporcionado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "Conflicto con datos ya existentes", content = @Content)
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "404", description = "Rol no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Nombre duplicado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PutMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<RolDTO>> actualizar(@PathVariable Integer id, @Valid @RequestBody Rol datos) {
-        try {
-            rolService.actualizarRol(id, datos);
-            // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
-            RolDTO dto = rolService.obtenerRolPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        rolService.actualizarRol(id, datos);
+        // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
+        RolDTO dto = rolService.obtenerRolPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 
     @Operation(summary = "Eliminar rol", description = "Elimina de la base de datos el rol indicado según su ID")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Rol eliminado con éxito", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Rol no encontrado con el ID proporcionado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "No se puede eliminar porque está siendo usado por otros registros", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Rol no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "No se puede eliminar porque está siendo usado por otros registros", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
-        try {
-            rolService.eliminarRol(id);
-            return ResponseEntity.noContent().build();
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        rolService.eliminarRol(id);
+        return ResponseEntity.noContent().build();
     }
 }

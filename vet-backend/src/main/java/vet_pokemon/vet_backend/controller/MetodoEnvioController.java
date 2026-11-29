@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
@@ -29,6 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import vet_pokemon.vet_backend.assembler.MetodoEnvioModelAssembler;
 import vet_pokemon.vet_backend.dto.MetodoEnvioDTO;
+import vet_pokemon.vet_backend.exception.ErrorRespuesta;
 import vet_pokemon.vet_backend.model.MetodoEnvio;
 import vet_pokemon.vet_backend.service.MetodoEnvioService;
 
@@ -59,16 +59,12 @@ public class MetodoEnvioController {
     @Operation(summary = "Obtener método de envío por ID", description = "Retorna los datos del método de envío indicado")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Método de envío encontrado", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = MetodoEnvioDTO.class))),
-        @ApiResponse(responseCode = "404", description = "Método de envío no encontrado con el ID proporcionado", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Método de envío no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @GetMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<MetodoEnvioDTO>> obtenerPorId(@PathVariable Integer id) {
-        try {
-            MetodoEnvioDTO dto = metodoEnvioService.obtenerMetodoEnvioPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        MetodoEnvioDTO dto = metodoEnvioService.obtenerMetodoEnvioPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 
     @Operation(summary = "Buscar métodos de envío por tipo", description = "Retorna los métodos de envío cuyo tipo coincide con el valor indicado")
@@ -87,61 +83,43 @@ public class MetodoEnvioController {
     @Operation(summary = "Crear método de envío", description = "Registra un nuevo método de envío en la base de datos")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Método de envío creado con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = MetodoEnvioDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos o método de envío ya registrado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "Conflicto con datos ya existentes", content = @Content)
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Método de envío ya registrado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PostMapping(produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<MetodoEnvioDTO>> crear(@Valid @RequestBody MetodoEnvio nuevo) {
-        try {
-            MetodoEnvioDTO guardado = metodoEnvioService.guardarMetodoEnvio(nuevo);
-            // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
-            MetodoEnvioDTO dto = metodoEnvioService.obtenerMetodoEnvioPorId(guardado.getId_Envio());
-            return ResponseEntity
-                    .created(linkTo(methodOn(MetodoEnvioController.class).obtenerPorId(dto.getId_Envio())).toUri())
-                    .body(assembler.toModel(dto));
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().build();
-        }
+        MetodoEnvioDTO guardado = metodoEnvioService.guardarMetodoEnvio(nuevo);
+        // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
+        MetodoEnvioDTO dto = metodoEnvioService.obtenerMetodoEnvioPorId(guardado.getId_Envio());
+        return ResponseEntity
+                .created(linkTo(methodOn(MetodoEnvioController.class).obtenerPorId(dto.getId_Envio())).toUri())
+                .body(assembler.toModel(dto));
     }
 
     @Operation(summary = "Actualizar método de envío", description = "Modifica los datos del método de envío indicado según su ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Método de envío actualizado con éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = MetodoEnvioDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Método de envío no encontrado con el ID proporcionado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "Conflicto con datos ya existentes", content = @Content)
+        @ApiResponse(responseCode = "400", description = "Datos inválidos en la petición", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "404", description = "Método de envío no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "Nombre duplicado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PutMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<MetodoEnvioDTO>> actualizar(@PathVariable Integer id, @Valid @RequestBody MetodoEnvio datos) {
-        try {
-            metodoEnvioService.actualizarMetodoEnvio(id, datos);
-            // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
-            MetodoEnvioDTO dto = metodoEnvioService.obtenerMetodoEnvioPorId(id);
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        metodoEnvioService.actualizarMetodoEnvio(id, datos);
+        // Se vuelve a buscar para que el DTO traiga los nombres de las relaciones ya cargados
+        MetodoEnvioDTO dto = metodoEnvioService.obtenerMetodoEnvioPorId(id);
+        return ResponseEntity.ok(assembler.toModel(dto));
     }
 
     @Operation(summary = "Eliminar método de envío", description = "Elimina de la base de datos el método de envío indicado según su ID")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Método de envío eliminado con éxito", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Método de envío no encontrado con el ID proporcionado", content = @Content),
-        @ApiResponse(responseCode = "409", description = "No se puede eliminar porque está siendo usado por otros registros", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Método de envío no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
+        @ApiResponse(responseCode = "409", description = "No se puede eliminar porque está siendo usado por otros registros", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
-        try {
-            metodoEnvioService.eliminarMetodoEnvio(id);
-            return ResponseEntity.noContent().build();
-        } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.status(409).build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        metodoEnvioService.eliminarMetodoEnvio(id);
+        return ResponseEntity.noContent().build();
     }
 }

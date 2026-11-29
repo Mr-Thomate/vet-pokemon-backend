@@ -1,5 +1,7 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.ConflictoException;
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -28,11 +30,14 @@ public class UsuarioService {
     public UsuarioDTO buscarPorId(Integer id){
         return usuarioRepository.findById(id)
                 .map(this::convertirADTO)
-                .orElseThrow(() -> new RuntimeException("Error: No se encontro el usuario con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Error: No se encontro el usuario con ID: " + id));
     }
 
     // Guardar
     public Usuario guardar(Usuario user){
+        if (usuarioRepository.existsByCorreoIgnoreCase(user.getCorreo())){
+            throw new ConflictoException("El correo ya se encuentra registrado");
+        }
         return usuarioRepository.save(user);
     }
 
@@ -41,7 +46,7 @@ public class UsuarioService {
     // Actualizar
     public Usuario actualizar(Integer id, Usuario usuario){
         Usuario user = usuarioRepository.findById(id)
-                    .orElseThrow(() -> new RuntimeException("Error: El usuario con ID: " + id + " no existe!"));
+                    .orElseThrow(() -> new RecursoNoEncontradoException("Error: El usuario con ID: " + id + " no existe!"));
         if(usuario.getPnombre() != null){
             user.setPnombre(usuario.getPnombre());
         }
@@ -58,6 +63,11 @@ public class UsuarioService {
             user.setFechaNacimiento(usuario.getFechaNacimiento());
         }
         if(usuario.getCorreo() != null){
+            // Solo se revisa si el correo realmente cambia
+            if (!usuario.getCorreo().equalsIgnoreCase(user.getCorreo())
+                    && usuarioRepository.existsByCorreoIgnoreCase(usuario.getCorreo())){
+                throw new ConflictoException("El correo ya se encuentra registrado");
+            }
             user.setCorreo(usuario.getCorreo());
         }
         if(usuario.getRol() != null){

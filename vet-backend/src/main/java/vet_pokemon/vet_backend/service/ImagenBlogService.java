@@ -1,5 +1,6 @@
 package vet_pokemon.vet_backend.service;
 
+import vet_pokemon.vet_backend.exception.RecursoNoEncontradoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,7 +40,7 @@ public class ImagenBlogService {
 
     public ImagenBlogDTO obtenerImagenBlogPorId(Integer id) {
         ImagenBlog imagen = imagenBlogRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Imagen de blog no encontrada con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Imagen de blog no encontrada con ID: " + id));
         return convertirADTO(imagen);
     }
 
@@ -60,7 +61,7 @@ public class ImagenBlogService {
 
     public ImagenBlogDTO actualizarImagenBlog(Integer id, ImagenBlog datosActualizados) {
         ImagenBlog imagenExistente = imagenBlogRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Imagen de blog no encontrada con ID: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Imagen de blog no encontrada con ID: " + id));
 
         imagenExistente.setUrl(datosActualizados.getUrl());
 
@@ -74,7 +75,7 @@ public class ImagenBlogService {
 
     public void eliminarImagenBlog(Integer id) {
         if (!imagenBlogRepository.existsById(id)) {
-            throw new RuntimeException("Imagen de blog no encontrada con ID: " + id);
+            throw new RecursoNoEncontradoException("Imagen de blog no encontrada con ID: " + id);
         }
         imagenBlogRepository.deleteById(id);
     }
