@@ -6,9 +6,10 @@ import java.time.LocalDateTime;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
+import org.springframework.context.annotation.Profile; 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.core.annotation.Order;
 
 import vet_pokemon.vet_backend.model.Categoria;
 import vet_pokemon.vet_backend.model.Comuna;
@@ -44,7 +45,12 @@ import vet_pokemon.vet_backend.repository.VentaRepository;
  * Al ser @Transactional, si algo falla no queda nada a medias.
  */
 @Component
-@ConditionalOnProperty(name = "app.datos-iniciales.enabled", havingValue = "true", matchIfMissing = true)
+@Order(1)
+@ConditionalOnProperty(
+    name = "app.datos-iniciales.enabled",
+    havingValue = "true",
+    matchIfMissing = true
+)
 public class DatosIniciales implements CommandLineRunner {
 
     @Autowired private RolRepository rolRepository;
