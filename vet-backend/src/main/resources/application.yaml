@@ -26,7 +26,7 @@ server:
 app:
   cors:
     # Orígenes del frontend separados por coma (en Render: variable CORS_ORIGINS con la URL de Vercel)
-    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:3000,http://localhost:4200}
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:5174,http://localhost:3000,http://localhost:4200}
 
   catalogo-inicial:
     enabled: ${CATALOGO_INICIAL_ENABLED:true}
