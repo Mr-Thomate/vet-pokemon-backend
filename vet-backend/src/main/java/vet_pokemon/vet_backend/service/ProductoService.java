@@ -96,6 +96,15 @@ public class ProductoService {
             productoExistente.setTipo(datosActualizados.getTipo());
         }
 
+        // Si llegan imágenes nuevas, reemplazan a las anteriores
+        if (datosActualizados.getImagenes() != null && !datosActualizados.getImagenes().isEmpty()) {
+            productoExistente.getImagenes().clear();
+            for (ImagenProducto imagen : datosActualizados.getImagenes()) {
+                imagen.setProducto(productoExistente);
+                productoExistente.getImagenes().add(imagen);
+            }
+        }
+
         Producto productoActualizado = productoRepository.save(productoExistente);
         return convertirADTO(productoActualizado);
     }

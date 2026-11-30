@@ -285,13 +285,8 @@ public class CatalogoInicial implements CommandLineRunner {
 
             producto.getImagenes().add(imagen);
 
-        } else {
-
-            producto.getImagenes()
-                .iterator()
-                .next()
-                .setUrl(urlImagen);
         }
+        
 
         productoRepository.save(producto);
     }

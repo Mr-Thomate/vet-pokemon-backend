@@ -1,6 +1,7 @@
 package vet_pokemon.vet_backend.model;
 
 import java.time.LocalDate;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -65,4 +66,8 @@ public class Usuario {
     @JoinColumn(name = "comuna_id")
     private Comuna comuna;
 
+    // WRITE_ONLY: se puede enviar al crear el usuario, pero nunca se devuelve en las respuestas
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(length = 100)
+    private String contrasena;
 }

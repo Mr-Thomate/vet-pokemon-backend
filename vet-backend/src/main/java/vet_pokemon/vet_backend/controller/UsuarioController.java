@@ -31,6 +31,9 @@ import vet_pokemon.vet_backend.exception.ErrorRespuesta;
 import vet_pokemon.vet_backend.model.Usuario;
 import vet_pokemon.vet_backend.service.UsuarioService;
 
+import vet_pokemon.vet_backend.dto.LoginDTO;
+import vet_pokemon.vet_backend.dto.SessionDTO;
+
 @Tag(name = "Usuarios", description = "Operaciones CRUD para los usuarios")
 @RestController 
 @RequestMapping("/api/v1/usuarios")
@@ -95,5 +98,11 @@ public class UsuarioController {
         // Se vuelve a buscar para que el DTO traiga el nombre del rol y de la comuna ya cargados
         UsuarioDTO dto = usuarioService.buscarPorId(id);
         return ResponseEntity.ok(assembler.toModel(dto));
+    }
+
+    @Operation(summary = "Iniciar sesión", description = "Valida correo y contraseña. Responde 401 si son incorrectos")
+    @PostMapping("/login")
+    public ResponseEntity<SessionDTO> login(@RequestBody LoginDTO datos) {
+        return ResponseEntity.ok(usuarioService.login(datos));
     }
 }

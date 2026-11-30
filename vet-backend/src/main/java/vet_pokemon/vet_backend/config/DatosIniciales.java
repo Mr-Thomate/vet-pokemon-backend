@@ -6,12 +6,12 @@ import java.time.LocalDateTime;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile; 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.core.annotation.Order;
 
 import vet_pokemon.vet_backend.model.Categoria;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import vet_pokemon.vet_backend.model.Comuna;
 import vet_pokemon.vet_backend.model.DetalleVenta;
 import vet_pokemon.vet_backend.model.Estado;
@@ -64,10 +64,17 @@ public class DatosIniciales implements CommandLineRunner {
     @Autowired private MetodoPagoRepository metodoPagoRepository;
     @Autowired private MetodoEnvioRepository metodoEnvioRepository;
     @Autowired private VentaRepository ventaRepository;
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     @Override
     @Transactional
-    public void run(String... args) {
+    public void run(String... args) {        
+        for (Usuario u : usuarioRepository.findAll()) {
+            if (u.getContrasena() == null) {
+                u.setContrasena(encoder.encode("poke123"));
+                usuarioRepository.save(u);
+            }
+        }
         if (usuarioRepository.count() > 0) {
             return;
         }
@@ -89,11 +96,11 @@ public class DatosIniciales implements CommandLineRunner {
 
         // ---------- Usuarios (cada uno lleva su rol y su comuna) ----------
         Usuario matias = usuarioRepository.save(new Usuario(null, "Matias", "Carlos", "Oviedo", "Chavez",
-                LocalDate.of(2005, 6, 17), "matias@huellitas.cl", admin, loEspejo));
+                LocalDate.of(2005, 6, 17), "matias@huellitas.cl", admin, loEspejo, encoder.encode("admin123")));
         Usuario camila = usuarioRepository.save(new Usuario(null, "Camila", null, "Rojas", null,
-                LocalDate.of(1995, 3, 8), "camila@huellitas.cl", veterinario, loEspejo));
+                LocalDate.of(1995, 3, 8), "camila@huellitas.cl", veterinario, loEspejo, encoder.encode("vet123")));
         Usuario pedro = usuarioRepository.save(new Usuario(null, "Pedro", null, "Soto", "Vera",
-                LocalDate.of(1990, 11, 2), "pedro@huellitas.cl", cliente, maipu));
+                LocalDate.of(1990, 11, 2), "pedro@huellitas.cl", cliente, maipu, encoder.encode("poke123")));
 
         // ---------- Estados de una venta ----------
         Estado pendiente = estadoRepository.save(new Estado(null, "Pendiente"));
