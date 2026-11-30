@@ -47,6 +47,7 @@ public class UsuarioServiceTest {
         usuario.setCorreo("ash@pokemon.cl");
         usuario.setRol(rol);
         usuario.setComuna(comuna);
+        usuario.setContrasena("1234");
         return usuario;
     }
 

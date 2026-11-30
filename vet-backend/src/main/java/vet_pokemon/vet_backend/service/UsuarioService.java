@@ -12,12 +12,25 @@ import jakarta.transaction.Transactional;
 import vet_pokemon.vet_backend.repository.UsuarioRepository;
 import vet_pokemon.vet_backend.model.Usuario;
 import vet_pokemon.vet_backend.dto.UsuarioDTO;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
+import vet_pokemon.vet_backend.dto.LoginDTO;
+import vet_pokemon.vet_backend.dto.SessionDTO;
+import vet_pokemon.vet_backend.model.Rol;
+import vet_pokemon.vet_backend.repository.RolRepository;
 
 @Service
 @Transactional
 public class UsuarioService {
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private RolRepository rolRepository;
+
+    // Convierte la contraseña en un código ilegible (hash) antes de guardarla (encripta la contraseña)
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     // Get all
     public List<UsuarioDTO> obtenerTodos(){
@@ -38,7 +51,35 @@ public class UsuarioService {
         if (usuarioRepository.existsByCorreoIgnoreCase(user.getCorreo())){
             throw new ConflictoException("El correo ya se encuentra registrado");
         }
+        if (user.getContrasena() == null || user.getContrasena().isBlank()){
+            throw new ConflictoException("La contraseña es obligatoria");
+        }
+        // Si no se indica rol, el usuario queda como CLIENTE
+        List<Rol> clientes = rolRepository.findByNombre("CLIENTE");
+        if (user.getRol() == null && !clientes.isEmpty()){
+            user.setRol(clientes.get(0));
+        }
+        user.setContrasena(encoder.encode(user.getContrasena()));
         return usuarioRepository.save(user);
+    }
+
+    // Login: revisa correo y contraseña. Si fallan, responde 401.(no autorizado)
+    public SessionDTO login(LoginDTO datos){
+        Usuario user = usuarioRepository.findByCorreoIgnoreCase(datos.getCorreo())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos"));
+
+        if (user.getContrasena() == null || datos.getContrasena() == null
+                || !encoder.matches(datos.getContrasena(), user.getContrasena())){
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos");
+        }
+
+        SessionDTO sesion = new SessionDTO();
+        sesion.setIdUsuario(user.getId());
+        sesion.setNombre(user.getPnombre());
+        if (user.getRol() != null){
+            sesion.setRol(user.getRol().getNombreRol());
+        }
+        return sesion;
     }
 
     // Eliminar no se usará.
