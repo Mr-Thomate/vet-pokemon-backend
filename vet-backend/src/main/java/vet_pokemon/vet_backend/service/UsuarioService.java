@@ -29,6 +29,9 @@ public class UsuarioService {
     @Autowired
     private RolRepository rolRepository;
 
+    @Autowired
+    private JwtService jwtService;
+
     // Convierte la contraseña en un código ilegible (hash) antes de guardarla (encripta la contraseña)
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
@@ -79,6 +82,7 @@ public class UsuarioService {
         if (user.getRol() != null){
             sesion.setRol(user.getRol().getNombreRol());
         }
+        sesion.setToken(jwtService.generar(user));
         return sesion;
     }
 

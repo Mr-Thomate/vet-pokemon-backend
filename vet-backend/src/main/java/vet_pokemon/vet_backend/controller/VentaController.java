@@ -1,5 +1,6 @@
 package vet_pokemon.vet_backend.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -72,6 +73,7 @@ public class VentaController {
         @ApiResponse(responseCode = "200", description = "Ventas del usuario encontradas", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = VentaDTO.class))),
         @ApiResponse(responseCode = "204", description = "El usuario no tiene ventas", content = @Content)
     })
+    @PreAuthorize("hasRole('ADMIN') or #p0.toString() == authentication.name")
     @GetMapping(value = "/usuario/{idUsuario}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<CollectionModel<EntityModel<VentaDTO>>> listarPorUsuario(@PathVariable Integer idUsuario) {
         List<EntityModel<VentaDTO>> lista = ventaService.listarPorUsuario(idUsuario).stream()

@@ -12,6 +12,8 @@ spring:
     show-sql: false
 
 app:
+  jwt:
+    secret: clave-solo-para-pruebas-no-usar-en-produccion
   cors:
     allowed-origins: http://localhost:5173    
   datos-iniciales:
