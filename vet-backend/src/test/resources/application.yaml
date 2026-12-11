@@ -13,7 +13,7 @@ spring:
 
 app:
   jwt:
-    secret: clave-solo-para-pruebas-no-usar-en-produccion
+    secret: clave-para-pruebas-no-para-produccion
   cors:
     allowed-origins: http://localhost:5173    
   datos-iniciales:
