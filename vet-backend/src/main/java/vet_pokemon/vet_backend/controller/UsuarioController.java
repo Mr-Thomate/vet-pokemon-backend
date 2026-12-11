@@ -1,5 +1,7 @@
 package vet_pokemon.vet_backend.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -63,6 +65,7 @@ public class UsuarioController {
         @ApiResponse(responseCode = "200", description = "Éxito", content = @Content(mediaType = "application/hal+json", schema = @Schema(implementation = UsuarioDTO.class))),
         @ApiResponse(responseCode = "404", description = "No encontrado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
+    @PreAuthorize("hasRole('ADMIN') or #p0.toString() == authentication.name")
     @GetMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<EntityModel<UsuarioDTO>> obtenerPorId(@PathVariable Integer id) {
         UsuarioDTO dto = usuarioService.buscarPorId(id);
@@ -76,7 +79,13 @@ public class UsuarioController {
         @ApiResponse(responseCode = "409", description = "Correo ya registrado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
     @PostMapping(produces = MediaTypes.HAL_JSON_VALUE)
-    public ResponseEntity<EntityModel<UsuarioDTO>> crear(@Valid @RequestBody Usuario nuevo) {
+    public ResponseEntity<EntityModel<UsuarioDTO>> crear(@Valid @RequestBody Usuario nuevo, Authentication auth) {
+        // Sin esto, enviar un id existente sobrescribiría esa cuenta
+        nuevo.setId(null);
+        // Solo un admin elige el rol; el resto se registra como CLIENTE
+        if (!esAdmin(auth)) {
+            nuevo.setRol(null);
+        }
         Usuario guardado = usuarioService.guardar(nuevo);
         // Se vuelve a buscar para que el DTO traiga el nombre del rol y de la comuna ya cargados
         UsuarioDTO dto = usuarioService.buscarPorId(guardado.getId());
@@ -92,8 +101,13 @@ public class UsuarioController {
         @ApiResponse(responseCode = "404", description = "Usuario no encontrado con el ID proporcionado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
         @ApiResponse(responseCode = "409", description = "Correo ya registrado o relación inexistente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
     })
+    @PreAuthorize("hasRole('ADMIN') or #p0.toString() == authentication.name")
     @PutMapping(value = "/{id}", produces = MediaTypes.HAL_JSON_VALUE)
-    public ResponseEntity<EntityModel<UsuarioDTO>> actualizar(@PathVariable Integer id, @Valid @RequestBody Usuario datos) {
+    public ResponseEntity<EntityModel<UsuarioDTO>> actualizar(@PathVariable Integer id, @Valid @RequestBody Usuario datos, Authentication auth) {
+        // Un usuario puede editar su perfil, pero no cambiarse el rol
+        if (!esAdmin(auth)) {
+            datos.setRol(null);
+        }
         usuarioService.actualizar(id, datos);
         // Se vuelve a buscar para que el DTO traiga el nombre del rol y de la comuna ya cargados
         UsuarioDTO dto = usuarioService.buscarPorId(id);
@@ -104,5 +118,10 @@ public class UsuarioController {
     @PostMapping("/login")
     public ResponseEntity<SessionDTO> login(@RequestBody LoginDTO datos) {
         return ResponseEntity.ok(usuarioService.login(datos));
+    }
+
+    private boolean esAdmin(Authentication auth) {
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 }
